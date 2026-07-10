@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEER · Smart Water-Borne Disease Early Warning System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --ink:#16302B;
+  --paper:#EEF1EA;
+  --panel:#FFFFFF;
+  --river:#2C6E8E;
+  --river-dark:#1F5068;
+  --tea:#3D6B4F;
+  --tea-dark:#2A4C38;
+  --bamboo:#C6883A;
+  --gamosa:#A63A34;
+  --mist:#DCE4DE;
+  --line:#CBD5CC;
+  --muted:#5C6D64;
+  --safe:#3D6B4F;
+  --watch:#C6883A;
+  --danger:#A63A34;
+  --radius:10px;
+  --shadow:0 2px 14px rgba(22,48,43,0.08);
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--paper);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.display{font-family:'Zilla Slab',serif;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+
+/* ---------- Gamosa stripe motif (signature element) ---------- */
+.stripe{
+  height:6px;
+  background:repeating-linear-gradient(
+    90deg,
+    var(--gamosa) 0px, var(--gamosa) 18px,
+    #fff 18px, #fff 22px,
+    var(--gamosa) 22px, var(--gamosa) 40px,
+    #fff 40px, #fff 44px
+  );
+  opacity:0.85;
+}
+
+/* ---------- App shell ---------- */
+.app{ display:flex; min-height:100vh; }
+
+.sidebar{
+  width:230px;
+  background:var(--tea-dark);
+  color:#EAF0EA;
+  flex-shrink:0;
+  display:flex;
+  flex-direction:column;
+  position:sticky;
+  top:0;
+  height:100vh;
+}
+.brand{
+  padding:22px 20px 14px 20px;
+  border-bottom:1px solid rgba(255,255,255,0.12);
+}
+.brand .mark{
+  font-family:'Zilla Slab',serif;
+  font-weight:700;
+  font-size:26px;
+  letter-spacing:0.5px;
+  color:#fff;
+}
+.brand .sub{
+  font-size:11px;
+  color:#B7CBBE;
+  margin-top:4px;
+  line-height:1.5;
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+}
+nav{ padding:14px 10px; flex:1; overflow-y:auto; }
+nav button{
+  width:100%;
+  text-align:left;
+  background:none;
+  border:none;
+  color:#D7E5DA;
+  font-family:'Inter',sans-serif;
+  font-size:14px;
+  font-weight:500;
+  padding:11px 14px;
+  border-radius:8px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:2px;
+  transition:background 0.15s;
+}
+nav button:hover{ background:rgba(255,255,255,0.08); }
+nav button.active{ background:var(--tea); color:#fff; font-weight:600; }
+nav .icon{ font-size:16px; width:18px; text-align:center; }
+.sidebar-foot{
+  padding:14px 20px;
+  border-top:1px solid rgba(255,255,255,0.12);
+  font-size:11px;
+  color:#9FB6A7;
+}
+.sidebar-foot b{ color:#D7E5DA; }
+
+main{ flex:1; min-width:0; }
+
+.topbar{
+  background:var(--panel);
+  border-bottom:1px solid var(--line);
+  padding:16px 30px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+}
+.topbar h1{ font-size:21px; font-weight:600; }
+.topbar .tag{ font-size:12.5px; color:var(--muted); margin-top:2px; }
+.lang-toggle{ display:flex; gap:6px; }
+.lang-toggle button{
+  border:1px solid var(--line);
+  background:#fff;
+  padding:6px 12px;
+  border-radius:20px;
+  font-size:12px;
+  font-weight:600;
+  cursor:pointer;
+  color:var(--muted);
+}
+.lang-toggle button.active{ background:var(--ink); color:#fff; border-color:var(--ink); }
+
+.content{ padding:26px 30px 60px 30px; max-width:1180px; }
+.hidden{ display:none !important; }
+
+/* ---------- Reusable ---------- */
+.grid{ display:grid; gap:18px; }
+.grid-4{ grid-template-columns:repeat(4,1fr); }
+.grid-3{ grid-template-columns:repeat(3,1fr); }
+.grid-2{ grid-template-columns:1fr 1fr; }
+@media(max-width:980px){ .grid-4{grid-template-columns:repeat(2,1fr);} .grid-3{grid-template-columns:repeat(2,1fr);} .grid-2{grid-template-columns:1fr;} }
+
+.card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:20px;
+}
+.card h3{ font-size:15px; font-weight:600; margin-bottom:4px; }
+.card .hint{ font-size:12.5px; color:var(--muted); margin-bottom:14px; }
+
+.stat{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:18px 20px;
+  box-shadow:var(--shadow);
+}
+.stat .label{ font-size:11.5px; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); font-weight:600; }
+.stat .value{ font-family:'Zilla Slab',serif; font-size:32px; font-weight:700; margin-top:6px; }
+.stat .delta{ font-size:12px; margin-top:4px; font-weight:600; }
+.stat .delta.up{ color:var(--danger); }
+.stat .delta.down{ color:var(--safe); }
+.stat .delta.flat{ color:var(--muted); }
+
+.badge{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:4px 11px; border-radius:20px; font-size:12px; font-weight:700;
+  text-transform:uppercase; letter-spacing:0.04em;
+}
+.badge.safe{ background:#E4EDE6; color:var(--safe); }
+.badge.watch{ background:#F5E7D3; color:var(--watch); }
+.badge.danger{ background:#F2DEDC; color:var(--danger); }
+.badge .dot{ width:7px; height:7px; border-radius:50%; background:currentColor; }
+
+.section-title{
+  display:flex; align-items:baseline; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:8px;
+}
+.section-title h2{ font-size:22px; font-weight:600; }
+.section-title .eyebrow{
+  font-size:11.5px; text-transform:uppercase; letter-spacing:0.08em; color:var(--river); font-weight:700; margin-bottom:4px;
+}
+
+.btn{
+  background:var(--tea); color:#fff; border:none; padding:11px 22px;
+  border-radius:8px; font-weight:600; font-size:14px; cursor:pointer;
+  font-family:'Inter',sans-serif;
+}
+.btn:hover{ background:var(--tea-dark); }
+.btn.secondary{ background:#fff; color:var(--ink); border:1px solid var(--line); }
+.btn.danger{ background:var(--gamosa); }
+.btn.full{ width:100%; }
+
+.alert-banner{
+  border-radius:var(--radius);
+  padding:16px 20px;
+  display:flex; align-items:center; gap:14px;
+  margin-bottom:20px;
+  border:1px solid transparent;
+}
+.alert-banner.safe{ background:#E4EDE6; border-color:#BFDAC5; }
+.alert-banner.watch{ background:#F5E7D3; border-color:#E4C48F; }
+.alert-banner.danger{ background:#F2DEDC; border-color:#E2B4AF; }
+.alert-banner .big-icon{ font-size:26px; }
+.alert-banner strong{ display:block; font-size:15px; }
+.alert-banner span{ font-size:13px; color:var(--muted); }
+
+table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+th{ text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted); padding:8px 10px; border-bottom:2px solid var(--line); }
+td{ padding:10px; border-bottom:1px solid var(--line); }
+tr:last-child td{ border-bottom:none; }
+
+label{ display:block; font-size:13px; font-weight:600; margin-bottom:6px; margin-top:14px; }
+input, select, textarea{
+  width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:7px;
+  font-family:'Inter',sans-serif; font-size:14px; background:#fcfdfc;
+}
+input:focus, select:focus, textarea:focus{ outline:2px solid var(--river); outline-offset:1px; }
+.form-row{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media(max-width:700px){ .form-row{grid-template-columns:1fr;} }
+.checks{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.chip{
+  border:1px solid var(--line); border-radius:20px; padding:7px 13px; font-size:13px; cursor:pointer;
+  user-select:none; background:#fff;
+}
+.chip.on{ background:var(--tea); border-color:var(--tea); color:#fff; font-weight:600; }
+
+.village-list{ display:flex; flex-direction:column; gap:10px; }
+.village-row{
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  padding:13px 16px; border:1px solid var(--line); border-radius:9px; background:#fff; cursor:pointer;
+}
+.village-row:hover{ border-color:var(--river); }
+.village-row .name{ font-weight:600; font-size:14.5px; }
+.village-row .meta{ font-size:12px; color:var(--muted); margin-top:2px; }
+.village-row .risk-score{ font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:600; }
+
+.diseases-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
+@media(max-width:800px){ .diseases-grid{grid-template-columns:1fr;} }
+.disease-card{ border:1px solid var(--line); border-radius:9px; padding:16px; background:#fff; }
+.disease-card h4{ font-size:14.5px; margin-bottom:6px; }
+.disease-card p{ font-size:13px; color:var(--muted); line-height:1.55; }
+.disease-card .tags{ margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; }
+.disease-card .tags span{ font-size:11px; background:var(--mist); padding:3px 8px; border-radius:12px; color:var(--ink); }
+
+.log-item{ display:flex; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); }
+.log-item:last-child{ border-bottom:none; }
+.log-item .time{ font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--muted); white-space:nowrap; padding-top:2px; }
+.log-item .msg strong{ display:block; font-size:13.5px; }
+.log-item .msg span{ font-size:12.5px; color:var(--muted); }
+
+.toast{
+  position:fixed; bottom:24px; right:24px; background:var(--ink); color:#fff;
+  padding:14px 20px; border-radius:9px; font-size:13.5px; box-shadow:0 6px 24px rgba(0,0,0,0.25);
+  z-index:999; max-width:320px; transform:translateY(20px); opacity:0; transition:all 0.3s;
+}
+.toast.show{ transform:translateY(0); opacity:1; }
+
+.map-wrap{ position:relative; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:10px; }
+.footnote{ font-size:11.5px; color:var(--muted); margin-top:10px; line-height:1.5; }
+
+::-webkit-scrollbar{ width:8px; height:8px; }
+::-webkit-scrollbar-thumb{ background:#B9C6BC; border-radius:4px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark">NEER</div>
+      <div class="sub">Water-Borne Disease<br>Early Warning · NE India</div>
+    </div>
+    <div class="stripe"></div>
+    <nav id="nav">
+      <button data-tab="overview" class="active"><span class="icon">◈</span> Overview</button>
+      <button data-tab="report"><span class="icon">✎</span> Report a Case</button>
+      <button data-tab="water"><span class="icon">≈</span> Water Quality</button>
+      <button data-tab="warning"><span class="icon">▲</span> Early Warning Engine</button>
+      <button data-tab="villages"><span class="icon">◍</span> Villages &amp; Risk Map</button>
+      <button data-tab="analytics"><span class="icon">▤</span> Analytics &amp; Trends</button>
+      <button data-tab="alerts"><span class="icon">✆</span> Alert &amp; SMS Log</button>
+      <button data-tab="awareness"><span class="icon">✦</span> Awareness Library</button>
+      <button data-tab="admin"><span class="icon">⚑</span> District Admin</button>
+    </nav>
+    <div class="sidebar-foot">
+      SIH25001 · MoDoNER<br>
+      <b>Theme:</b> MedTech / BioTech / HealthTech
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div>
+        <h1 id="pageTitle">Overview</h1>
+        <div class="tag" id="pageTag">District-wide status for water-borne disease risk, live from village sensors and ASHA field reports.</div>
+      </div>
+      <div class="lang-toggle" id="langToggle">
+        <button class="active" data-lang="en">EN</button>
+        <button data-lang="as">অসমীয়া</button>
+        <button data-lang="bn">বাংলা</button>
+      </div>
+    </div>
+    <div class="stripe"></div>
+
+    <div class="content">
+
+      <!-- ============ OVERVIEW ============ -->
+      <section id="tab-overview">
+        <div class="alert-banner watch" id="bannerOverview">
+          <div class="big-icon">▲</div>
+          <div>
+            <strong>District risk level: WATCH</strong>
+            <span>2 villages showing early signs of correlated water contamination and symptom clusters. Field teams notified.</span>
+          </div>
+        </div>
+
+        <div class="grid grid-4" style="margin-bottom:22px;">
+          <div class="stat">
+            <div class="label">Active Cases (7d)</div>
+            <div class="value mono" id="statCases">47</div>
+            <div class="delta up">▲ 12% vs last week</div>
+          </div>
+          <div class="stat">
+            <div class="label">Villages Monitored</div>
+            <div class="value mono">18</div>
+            <div class="delta flat">across 3 blocks</div>
+          </div>
+          <div class="stat">
+            <div class="label">Water Sensors Online</div>
+            <div class="value mono" id="statSensors">31 / 34</div>
+            <div class="delta down">3 offline — flagged</div>
+          </div>
+          <div class="stat">
+            <div class="label">Alerts Sent Today</div>
+            <div class="value mono" id="statAlerts">6</div>
+            <div class="delta flat">via SMS &amp; IVR</div>
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="margin-bottom:22px;">
+          <div class="card">
+            <h3>Symptom reports vs. water contamination index — 14 days</h3>
+            <div class="hint">Correlation is the core of the early-warning model: a rise in turbidity/bacterial load followed by symptom clusters 2–4 days later is the outbreak signature.</div>
+            <canvas id="chartOverview" height="200"></canvas>
+          </div>
+          <div class="card">
+            <h3>Cases by likely disease (7 days)</h3>
+            <div class="hint">Auto-classified from ASHA symptom intake forms.</div>
+            <canvas id="chartDisease" height="200"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Villages needing attention right now</h3>
+          <div class="hint">Ranked by composite outbreak-risk score (water quality + case velocity + sanitation factors).</div>
+          <div class="village-list" id="topVillages"></div>
+        </div>
+      </section>
+
+      <!-- ============ REPORT A CASE ============ -->
+      <section id="tab-report" class="hidden">
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>Field symptom intake — ASHA / ANM worker</h3>
+            <div class="hint">Works offline-first in the field app; this form simulates a submission which is queued and synced to the district server.</div>
+
+            <label>Health worker name</label>
+            <input id="rw_name" placeholder="e.g. Rina Boro, ASHA">
+
+            <div class="form-row">
+              <div>
+                <label>Village / hamlet</label>
+                <select id="rw_village"></select>
+              </div>
+              <div>
+                <label>Patient age group</label>
+                <select id="rw_age">
+                  <option>Under 5</option>
+                  <option>5–17</option>
+                  <option selected>18–59</option>
+                  <option>60+</option>
+                </select>
+              </div>
+            </div>
+
+            <label>Symptoms observed</label>
+            <div class="checks" id="rw_symptoms">
+              <span class="chip" data-s="Watery diarrhoea">Watery diarrhoea</span>
+              <span class="chip" data-s="Vomiting">Vomiting</span>
+              <span class="chip" data-s="Fever">Fever</span>
+              <span class="chip" data-s="Abdominal cramps">Abdominal cramps</span>
+              <span class="chip" data-s="Jaundice">Jaundice</span>
+              <span class="chip" data-s="Dehydration">Dehydration</span>
+              <span class="chip" data-s="Blood in stool">Blood in stool</span>
+            </div>
+
+            <div class="form-row">
+              <div>
+                <label>Suspected water source</label>
+                <select id="rw_source">
+                  <option>Community handpump</option>
+                  <option>River / stream</option>
+                  <option>Open well</option>
+                  <option>Piped supply</option>
+                  <option>Pond</option>
+                </select>
+              </div>
+              <div>
+                <label>Onset (days ago)</label>
+                <input id="rw_onset" type="number" min="0" max="30" value="1">
+              </div>
+            </div>
+
+            <label>Notes (optional)</label>
+            <textarea id="rw_notes" rows="3" placeholder="Any additional context — cluster of similar cases nearby, recent flooding, etc."></textarea>
+
+            <button class="btn full" style="margin-top:18px;" onclick="submitReport()">Submit report to district server</button>
+            <div class="footnote">On submission, this report feeds the Early Warning Engine and may trigger an automatic SMS alert if thresholds are crossed.</div>
+          </div>
+
+          <div class="card">
+            <h3>Recently submitted (this session)</h3>
+            <div class="hint">Latest field reports queued and processed.</div>
+            <table>
+              <thead><tr><th>Village</th><th>Symptoms</th><th>Onset</th><th>Status</th></tr></thead>
+              <tbody id="reportsTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ WATER QUALITY ============ -->
+      <section id="tab-water" class="hidden">
+        <div class="grid grid-4" style="margin-bottom:20px;">
+          <div class="stat"><div class="label">Turbidity (avg)</div><div class="value mono" id="wq_turb">8.4 NTU</div><div class="delta up">▲ above safe (5 NTU)</div></div>
+          <div class="stat"><div class="label">Residual Chlorine</div><div class="value mono" id="wq_chlorine">0.1 mg/L</div><div class="delta up">▼ below 0.2 min</div></div>
+          <div class="stat"><div class="label">pH (avg)</div><div class="value mono" id="wq_ph">6.9</div><div class="delta flat">within range</div></div>
+          <div class="stat"><div class="label">E. coli detected sites</div><div class="value mono" id="wq_ecoli">4 of 34</div><div class="delta up">▲ 2 new this week</div></div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px;">
+          <h3>Sensor readings by source, last 24h</h3>
+          <div class="hint">IoT probes report turbidity, pH, TDS and residual chlorine every 30 minutes; low-cost colorimetric strips are logged manually by ASHA workers where sensors aren't yet installed.</div>
+          <canvas id="chartWater" height="90"></canvas>
+        </div>
+
+        <div class="card">
+          <h3>Live source status</h3>
+          <table>
+            <thead><tr><th>Source</th><th>Village</th><th>Turbidity</th><th>pH</th><th>Chlorine</th><th>Status</th></tr></thead>
+            <tbody id="waterTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ EARLY WARNING ENGINE ============ -->
+      <section id="tab-warning" class="hidden">
+        <div class="card" style="margin-bottom:20px;">
+          <h3>How the risk score is calculated</h3>
+          <div class="hint">A transparent, rule-weighted model — chosen over a "black box" so district health officers can trust and override it.</div>
+          <div class="grid grid-3">
+            <div class="disease-card">
+              <h4>1 · Water quality signal (40%)</h4>
+              <p>Turbidity, residual chlorine and bacterial test results per source, weighted by how many households depend on it.</p>
+            </div>
+            <div class="disease-card">
+              <h4>2 · Case velocity (40%)</h4>
+              <p>Rate of new symptom reports in a village over 72 hours, compared against that village's own baseline — not a fixed national number.</p>
+            </div>
+            <div class="disease-card">
+              <h4>3 · Vulnerability factors (20%)</h4>
+              <p>Recent flooding, monsoon proximity, sanitation coverage, and population density from Census/NRHM data.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px;">
+          <h3>Try the model yourself</h3>
+          <div class="hint">Move the sliders to see how the composite risk score and alert threshold respond — the same computation running behind every village card.</div>
+          <div class="grid grid-3">
+            <div>
+              <label>Turbidity (NTU) <span id="lbl_turb">8</span></label>
+              <input type="range" id="sl_turb" min="0" max="30" value="8" oninput="recalcRisk()">
+            </div>
+            <div>
+              <label>New symptom reports / 72h <span id="lbl_cases">6</span></label>
+              <input type="range" id="sl_cases" min="0" max="30" value="6" oninput="recalcRisk()">
+            </div>
+            <div>
+              <label>Recent flooding? <span id="lbl_flood">No</span></label>
+              <input type="range" id="sl_flood" min="0" max="1" value="0" oninput="recalcRisk()">
+            </div>
+          </div>
+          <div style="margin-top:18px; display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+            <div class="value mono" id="riskScoreOut" style="font-size:40px;">32</div>
+            <div id="riskBadgeOut" class="badge watch"><span class="dot"></span> WATCH</div>
+            <div class="footnote" style="margin:0; flex:1; min-width:220px;" id="riskExplain">Score 0–39 Safe · 40–69 Watch · 70–100 Critical, auto-alert triggered.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Threshold actions (configurable by district officer)</h3>
+          <table>
+            <thead><tr><th>Score range</th><th>Level</th><th>Automatic action</th></tr></thead>
+            <tbody>
+              <tr><td>0 – 39</td><td><span class="badge safe"><span class="dot"></span>Safe</span></td><td>Routine monitoring continues, no action.</td></tr>
+              <tr><td>40 – 69</td><td><span class="badge watch"><span class="dot"></span>Watch</span></td><td>ASHA supervisor notified; water re-test requested within 24h.</td></tr>
+              <tr><td>70 – 100</td><td><span class="badge danger"><span class="dot"></span>Critical</span></td><td>Auto-SMS/IVR to village + Block Medical Officer; PHC placed on alert; chlorination team dispatched.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ VILLAGES / MAP ============ -->
+      <section id="tab-villages" class="hidden">
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>All monitored villages</h3>
+            <div class="hint">Tap a village to simulate drilling into its detail view.</div>
+            <div class="village-list" id="allVillages"></div>
+          </div>
+          <div class="card">
+            <h3>Risk distribution — district map (schematic)</h3>
+            <div class="hint">A true deployment renders this on GIS tiles (e.g. Bhuvan / OpenStreetMap) with real village coordinates; shown here as a schematic grid.</div>
+            <div class="map-wrap">
+              <svg id="schematicMap" width="100%" height="360" viewBox="0 0 400 360"></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ANALYTICS ============ -->
+      <section id="tab-analytics" class="hidden">
+        <div class="grid grid-2" style="margin-bottom:20px;">
+          <div class="card">
+            <h3>30-day case trend by disease</h3>
+            <canvas id="chartTrend" height="200"></canvas>
+          </div>
+          <div class="card">
+            <h3>Cases by age group</h3>
+            <canvas id="chartAge" height="200"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Block-wise comparison</h3>
+          <canvas id="chartBlock" height="110"></canvas>
+        </div>
+      </section>
+
+      <!-- ============ ALERTS LOG ============ -->
+      <section id="tab-alerts" class="hidden">
+        <div class="card" style="margin-bottom:20px;">
+          <h3>Broadcast an alert manually</h3>
+          <div class="hint">District officers can override the automated engine and push an alert directly.</div>
+          <div class="form-row">
+            <div>
+              <label>Target village / block</label>
+              <select id="al_target"></select>
+            </div>
+            <div>
+              <label>Channel</label>
+              <select id="al_channel">
+                <option>SMS to registered households</option>
+                <option>IVR voice call (local language)</option>
+                <option>ASHA WhatsApp group</option>
+                <option>PHC + Block Medical Officer</option>
+              </select>
+            </div>
+          </div>
+          <label>Message</label>
+          <textarea id="al_msg" rows="2">Boil drinking water before use. Avoid the community handpump near the market until further notice. Contact your ASHA worker if you notice diarrhoea, vomiting or fever.</textarea>
+          <button class="btn full" style="margin-top:14px;" onclick="sendAlert()">Send alert</button>
+        </div>
+        <div class="card">
+          <h3>Alert &amp; SMS log</h3>
+          <div id="alertLog"></div>
+        </div>
+      </section>
+
+      <!-- ============ AWARENESS ============ -->
+      <section id="tab-awareness" class="hidden">
+        <div class="section-title"><div><div class="eyebrow">Community education</div><h2>Water-borne disease awareness library</h2></div></div>
+        <div class="diseases-grid" id="diseaseLibrary"></div>
+      </section>
+
+      <!-- ============ ADMIN ============ -->
+      <section id="tab-admin" class="hidden">
+        <div class="grid grid-3" style="margin-bottom:20px;">
+          <div class="stat"><div class="label">Blocks under MoDoNER pilot</div><div class="value mono">3</div></div>
+          <div class="stat"><div class="label">ASHA workers onboarded</div><div class="value mono">62</div></div>
+          <div class="stat"><div class="label">Avg. alert-to-response time</div><div class="value mono">3.2 hrs</div></div>
+        </div>
+        <div class="card" style="margin-bottom:20px;">
+          <h3>System architecture (prototype)</h3>
+          <div class="hint">What each layer of NEER does, end to end.</div>
+          <table>
+            <thead><tr><th>Layer</th><th>Component</th><th>Function</th></tr></thead>
+            <tbody>
+              <tr><td>Field</td><td>IoT water sensors + ASHA mobile app</td><td>Capture turbidity/pH/chlorine and symptom reports, works offline, syncs on connectivity.</td></tr>
+              <tr><td>Ingestion</td><td>Sync API</td><td>Queues and validates field data, deduplicates reports.</td></tr>
+              <tr><td>Engine</td><td>Early Warning risk model</td><td>Weighted scoring across water quality, case velocity, vulnerability.</td></tr>
+              <tr><td>Alerting</td><td>SMS / IVR gateway</td><td>Pushes multilingual alerts to households, ASHAs, and PHCs.</td></tr>
+              <tr><td>Dashboard</td><td>This web console</td><td>Real-time visibility for Block Medical Officers and district admins.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Data &amp; privacy note</h3>
+          <p style="font-size:13.5px; color:var(--muted); line-height:1.6;">Patient-identifying information is minimised at collection — reports are logged by village and age band, not by name, and are accessible only to authorised health staff, in line with the Ministry of Health &amp; Family Welfare's data governance guidance for community health programmes.</p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= Shared data ================= */
+const villages = [
+  {name:"Majuli Char", block:"Majuli", pop:1240, risk:78, cases:11, source:"River / stream"},
+  {name:"Dibru Saikhowa", block:"Tinsukia", pop:860, risk:71, cases:8, source:"Community handpump"},
+  {name:"Rongjuli", block:"Goalpara", pop:1520, risk:54, cases:6, source:"Piped supply"},
+  {name:"Kokrajhar Basti", block:"Kokrajhar", pop:990, risk:47, cases:5, source:"Open well"},
+  {name:"Silchar Chargola", block:"Cachar", pop:2010, risk:38, cases:4, source:"Piped supply"},
+  {name:"Haflong Hills", block:"Dima Hasao", pop:670, risk:29, cases:2, source:"Pond"},
+  {name:"Diphu Central", block:"Karbi Anglong", pop:1440, risk:24, cases:2, source:"Community handpump"},
+  {name:"Bongaigaon East", block:"Bongaigaon", pop:1180, risk:19, cases:1, source:"Piped supply"},
+  {name:"Jorhat Riverside", block:"Jorhat", pop:1350, risk:14, cases:1, source:"River / stream"},
+  {name:"Nagaon North", block:"Nagaon", pop:1600, risk:11, cases:0, source:"Piped supply"},
+];
+
+const diseases = [
+  {name:"Cholera", pathogen:"Vibrio cholerae (bacteria)", symptoms:"Sudden watery diarrhoea, vomiting, rapid dehydration.", prevent:"Boil or chlorinate water, ORS on first symptoms, isolate patient water sources.", tags:["Bacterial","Epidemic-prone","Monsoon risk"]},
+  {name:"Typhoid Fever", pathogen:"Salmonella typhi (bacteria)", symptoms:"Prolonged fever, weakness, abdominal pain, sometimes rash.", prevent:"Safe drinking water, hand hygiene, typhoid vaccination where available.", tags:["Bacterial","Vaccine-preventable"]},
+  {name:"Hepatitis A", pathogen:"Hepatitis A virus", symptoms:"Jaundice, fatigue, nausea, dark urine.", prevent:"Safe water and sanitation, hepatitis A vaccine, avoid raw shellfish from contaminated water.", tags:["Viral","Vaccine-preventable"]},
+  {name:"Bacillary Dysentery", pathogen:"Shigella species", symptoms:"Bloody diarrhoea, cramps, fever.", prevent:"Handwashing with soap, safe water, proper faecal waste disposal.", tags:["Bacterial","High transmissibility"]},
+  {name:"Acute Diarrhoeal Disease", pathogen:"Multiple (viral, bacterial, parasitic)", symptoms:"Loose stools ≥3 times/day, dehydration risk especially in children under 5.", prevent:"ORS and zinc, breastfeeding continuation, safe water, food hygiene.", tags:["Mixed cause","Leading child mortality risk"]},
+  {name:"Amoebiasis", pathogen:"Entamoeba histolytica (parasite)", symptoms:"Intermittent diarrhoea, cramping, occasionally liver abscess.", prevent:"Safe drinking water, thorough washing of raw produce, sanitation.", tags:["Parasitic","Chronic if untreated"]},
+];
+
+let reports = [];
+let alerts = [
+  {time:"08:12", msg:"Auto-alert: Majuli Char crossed CRITICAL threshold (score 78). SMS sent to 1,240 residents + Block Medical Officer.", level:"danger"},
+  {time:"07:40", msg:"Water re-test requested for Dibru Saikhowa handpump #3 — turbidity 11.2 NTU.", level:"watch"},
+  {time:"Yesterday 19:05", msg:"Chlorination team dispatched to Rongjuli following elevated E. coli reading.", level:"watch"},
+];
+
+let langData = {
+  en:{title:{overview:"Overview",report:"Report a Case",water:"Water Quality",warning:"Early Warning Engine",villages:"Villages & Risk Map",analytics:"Analytics & Trends",alerts:"Alert & SMS Log",awareness:"Awareness Library",admin:"District Admin"}},
+};
+
+/* ================= Nav ================= */
+const navButtons = document.querySelectorAll('#nav button');
+navButtons.forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    navButtons.forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('main .content > section').forEach(s=>s.classList.add('hidden'));
+    document.getElementById('tab-'+btn.dataset.tab).classList.remove('hidden');
+    document.getElementById('pageTitle').textContent = btn.textContent.trim();
+  });
+});
+
+document.querySelectorAll('#langToggle button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('#langToggle button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    showToast(b.dataset.lang==='en' ? "Language set to English" : "Regional language pack ready — SMS/IVR alerts will use this language for this session");
+  });
+});
+
+/* ================= Toast ================= */
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(()=>t.classList.remove('show'), 3200);
+}
+
+/* ================= Populate villages ================= */
+function riskBadge(score){
+  if(score>=70) return '<span class="badge danger"><span class="dot"></span>Critical</span>';
+  if(score>=40) return '<span class="badge watch"><span class="dot"></span>Watch</span>';
+  return '<span class="badge safe"><span class="dot"></span>Safe</span>';
+}
+function riskColor(score){
+  if(score>=70) return getComputedStyle(document.documentElement).getPropertyValue('--danger');
+  if(score>=40) return getComputedStyle(document.documentElement).getPropertyValue('--watch');
+  return getComputedStyle(document.documentElement).getPropertyValue('--safe');
+}
+
+function renderTopVillages(){
+  const sorted = [...villages].sort((a,b)=>b.risk-a.risk).slice(0,4);
+  document.getElementById('topVillages').innerHTML = sorted.map(v=>`
+    <div class="village-row">
+      <div>
+        <div class="name">${v.name} <span style="font-weight:400;color:var(--muted);font-size:12px;">· ${v.block} block</span></div>
+        <div class="meta">${v.cases} active cases · pop. ${v.pop} · primary source: ${v.source}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="risk-score" style="color:${riskColor(v.risk)}">${v.risk}</div>
+        ${riskBadge(v.risk)}
+      </div>
+    </div>`).join('');
+}
+
+function renderAllVillages(){
+  document.getElementById('allVillages').innerHTML = [...villages].sort((a,b)=>b.risk-a.risk).map(v=>`
+    <div class="village-row" onclick="showToast('${v.name}: ${v.cases} active cases, risk score ${v.risk}. Full drill-down view would open here.')">
+      <div>
+        <div class="name">${v.name}</div>
+        <div class="meta">${v.block} block · ${v.source}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="risk-score" style="color:${riskColor(v.risk)}">${v.risk}</div>
+        ${riskBadge(v.risk)}
+      </div>
+    </div>`).join('');
+}
+
+function fillSelects(){
+  const opts = villages.map(v=>`<option>${v.name}</option>`).join('');
+  document.getElementById('rw_village').innerHTML = opts;
+  document.getElementById('al_target').innerHTML = opts + `<option>All blocks (district-wide)</option>`;
+}
+
+/* ================= Schematic map ================= */
+function renderSchematicMap(){
+  const svg = document.getElementById('schematicMap');
+  const cols = 4;
+  const cellW = 100, cellH = 90;
+  let html = '';
+  villages.forEach((v,i)=>{
+    const col = i % cols;
+    const row = Math.floor(i/cols);
+    const cx = col*cellW + 50;
+    const cy = row*cellH + 45;
+    const r = 14 + (v.risk/100)*16;
+    html += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${riskColor(v.risk)}" opacity="0.85">
+      <title>${v.name} — risk ${v.risk}</title>
+    </circle>
+    <text x="${cx}" y="${cy+r+14}" text-anchor="middle" font-size="9" fill="#5C6D64" font-family="Inter">${v.name.split(' ')[0]}</text>`;
+  });
+  svg.innerHTML = html;
+}
+
+/* ================= Report form ================= */
+document.querySelectorAll('#rw_symptoms .chip').forEach(chip=>{
+  chip.addEventListener('click', ()=>chip.classList.toggle('on'));
+});
+
+function submitReport(){
+  const village = document.getElementById('rw_village').value;
+  const age = document.getElementById('rw_age').value;
+  const onset = document.getElementById('rw_onset').value;
+  const symptoms = [...document.querySelectorAll('#rw_symptoms .chip.on')].map(c=>c.dataset.s);
+  if(symptoms.length===0){ showToast("Select at least one symptom before submitting."); return; }
+
+  reports.unshift({village, age, onset, symptoms});
+  renderReportsTable();
+
+  const v = villages.find(x=>x.name===village);
+  if(v){ v.risk = Math.min(100, v.risk + 3); v.cases += 1; renderTopVillages(); renderAllVillages(); renderSchematicMap(); }
+
+  document.querySelectorAll('#rw_symptoms .chip.on').forEach(c=>c.classList.remove('on'));
+  showToast(`Report queued for ${village}. Early Warning Engine re-scored the village.`);
+}
+
+function renderReportsTable(){
+  document.getElementById('reportsTable').innerHTML = reports.slice(0,6).map(r=>`
+    <tr><td>${r.village}</td><td>${r.symptoms.join(', ')||'—'}</td><td>${r.onset}d ago</td><td><span class="badge watch"><span class="dot"></span>Synced</span></td></tr>
+  `).join('') || `<tr><td colspan="4" style="color:var(--muted);">No reports submitted this session yet.</td></tr>`;
+}
+
+/* ================= Water table ================= */
+function renderWaterTable(){
+  const rows = villages.map(v=>{
+    const turb = (Math.random()*4 + (v.risk/100)*10).toFixed(1);
+    const ph = (6.5 + Math.random()*1.2).toFixed(1);
+    const chl = (0.05 + Math.random()*0.35).toFixed(2);
+    const status = turb>10 ? 'danger' : turb>6 ? 'watch' : 'safe';
+    return `<tr><td>${v.source}</td><td>${v.name}</td><td>${turb} NTU</td><td>${ph}</td><td>${chl} mg/L</td><td>${riskBadge(status==='danger'?80:status==='watch'?50:10)}</td></tr>`;
+  }).join('');
+  document.getElementById('waterTable').innerHTML = rows;
+}
+
+/* ================= Alerts ================= */
+function renderAlertLog(){
+  document.getElementById('alertLog').innerHTML = alerts.map(a=>`
+    <div class="log-item">
+      <div class="time">${a.time}</div>
+      <div class="msg"><strong>${a.level==='danger'?'Critical':'Watch'} alert</strong><span>${a.msg}</span></div>
+    </div>`).join('');
+}
+
+function sendAlert(){
+  const target = document.getElementById('al_target').value;
+  const channel = document.getElementById('al_channel').value;
+  const msg = document.getElementById('al_msg').value;
+  const now = new Date();
+  const time = now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  alerts.unshift({time, msg:`Manual broadcast to ${target} via ${channel}: "${msg.slice(0,90)}${msg.length>90?'…':''}"`, level:'watch'});
+  renderAlertLog();
+  document.getElementById('statAlerts').textContent = (parseInt(document.getElementById('statAlerts').textContent)+1);
+  showToast(`Alert sent to ${target}.`);
+}
+
+/* ================= Risk simulator ================= */
+function recalcRisk(){
+  const turb = +document.getElementById('sl_turb').value;
+  const cases = +document.getElementById('sl_cases').value;
+  const flood = +document.getElementById('sl_flood').value;
+  document.getElementById('lbl_turb').textContent = turb;
+  document.getElementById('lbl_cases').textContent = cases;
+  document.getElementById('lbl_flood').textContent = flood ? "Yes" : "No";
+
+  const waterScore = Math.min(100, (turb/25)*100);
+  const caseScore = Math.min(100, (cases/25)*100);
+  const vulnScore = flood ? 100 : 20;
+  const total = Math.round(waterScore*0.4 + caseScore*0.4 + vulnScore*0.2);
+
+  document.getElementById('riskScoreOut').textContent = total;
+  document.getElementById('riskScoreOut').style.color = riskColor(total);
+  const badgeEl = document.getElementById('riskBadgeOut');
+  badgeEl.outerHTML = riskBadge(total).replace('badge ', 'badge ').replace('<span class="badge', '<span id="riskBadgeOut" class="badge');
+
+  const explain = document.getElementById('riskExplain');
+  if(total>=70) explain.textContent = "CRITICAL — would auto-trigger SMS/IVR to village + Block Medical Officer and dispatch a chlorination team.";
+  else if(total>=40) explain.textContent = "WATCH — would notify the ASHA supervisor and request a water re-test within 24 hours.";
+  else explain.textContent = "SAFE — routine monitoring continues, no action needed.";
+}
+
+/* ================= Charts ================= */
+Chart.defaults.font.family = "Inter";
+Chart.defaults.color = "#5C6D64";
+
+function makeCharts(){
+  const days = Array.from({length:14},(_,i)=>`D${i+1}`);
+  new Chart(document.getElementById('chartOverview'), {
+    type:'line',
+    data:{ labels:days, datasets:[
+      {label:'Contamination index', data:[22,25,24,30,38,45,52,60,58,55,62,68,71,74], borderColor:'#2C6E8E', backgroundColor:'rgba(44,110,142,0.08)', tension:0.35, fill:true},
+      {label:'Symptom reports', data:[3,4,3,5,6,8,9,14,16,15,19,22,25,29], borderColor:'#A63A34', backgroundColor:'rgba(166,58,52,0.08)', tension:0.35, fill:true},
+    ]},
+    options:{ plugins:{legend:{position:'bottom', labels:{boxWidth:10}}}, scales:{y:{grid:{color:'#E4E9E4'}}, x:{grid:{display:false}}} }
+  });
+
+  new Chart(document.getElementById('chartDisease'), {
+    type:'doughnut',
+    data:{ labels:['Acute diarrhoea','Typhoid','Cholera (suspected)','Hepatitis A','Dysentery'],
+      datasets:[{ data:[19,10,8,6,4], backgroundColor:['#3D6B4F','#2C6E8E','#A63A34','#C6883A','#8A9E8F'] }]},
+    options:{ plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:11}}}} }
+  });
+
+  new Chart(document.getElementById('chartWater'), {
+    type:'bar',
+    data:{ labels: villages.map(v=>v.name.split(' ')[0]),
+      datasets:[
+        {label:'Turbidity (NTU)', data: villages.map(v=>(v.risk/100*12+2).toFixed(1)), backgroundColor:'#2C6E8E'},
+        {label:'Safe threshold', data: villages.map(()=>5), type:'line', borderColor:'#A63A34', borderDash:[6,4], pointRadius:0, borderWidth:2}
+      ]},
+    options:{ plugins:{legend:{position:'bottom'}}, scales:{y:{grid:{color:'#E4E9E4'}}, x:{grid:{display:false}}} }
+  });
+
+  const days30 = Array.from({length:30},(_,i)=>i+1);
+  new Chart(document.getElementById('chartTrend'), {
+    type:'line',
+    data:{ labels:days30, datasets:[
+      {label:'Acute diarrhoea', data:days30.map(d=>Math.round(6+Math.sin(d/4)*3+d*0.4)), borderColor:'#3D6B4F', tension:0.3},
+      {label:'Typhoid', data:days30.map(d=>Math.round(3+Math.cos(d/5)*2+d*0.15)), borderColor:'#2C6E8E', tension:0.3},
+      {label:'Cholera (suspected)', data:days30.map(d=>Math.max(0,Math.round(d>18?(d-18)*1.1:0))), borderColor:'#A63A34', tension:0.3},
+    ]},
+    options:{ plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:11}}}}, scales:{y:{grid:{color:'#E4E9E4'}}, x:{grid:{display:false}}} }
+  });
+
+  new Chart(document.getElementById('chartAge'), {
+    type:'bar',
+    data:{ labels:['Under 5','5–17','18–59','60+'], datasets:[{ data:[21,9,13,4], backgroundColor:['#A63A34','#C6883A','#2C6E8E','#3D6B4F'] }]},
+    options:{ plugins:{legend:{display:false}}, scales:{y:{grid:{color:'#E4E9E4'}}, x:{grid:{display:false}}} }
+  });
+
+  const blocks = [...new Set(villages.map(v=>v.block))];
+  new Chart(document.getElementById('chartBlock'), {
+    type:'bar',
+    data:{ labels:blocks, datasets:[{ label:'Avg. risk score', data:blocks.map(b=>{ const vs=villages.filter(v=>v.block===b); return Math.round(vs.reduce((s,v)=>s+v.risk,0)/vs.length); }), backgroundColor:'#3D6B4F' }]},
+    options:{ indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{grid:{color:'#E4E9E4'}}, y:{grid:{display:false}}} }
+  });
+}
+
+/* ================= Awareness library ================= */
+function renderDiseaseLibrary(){
+  document.getElementById('diseaseLibrary').innerHTML = diseases.map(d=>`
+    <div class="disease-card">
+      <h4>${d.name}</h4>
+      <p><b>Cause:</b> ${d.pathogen}<br><b>Symptoms:</b> ${d.symptoms}<br><b>Prevention:</b> ${d.prevent}</p>
+      <div class="tags">${d.tags.map(t=>`<span>${t}</span>`).join('')}</div>
+    </div>`).join('');
+}
+
+/* ================= Live simulation tick ================= */
+function tick(){
+  // gentle random walk on a random village risk score to feel "live"
+  const v = villages[Math.floor(Math.random()*villages.length)];
+  v.risk = Math.max(5, Math.min(100, v.risk + (Math.random()>0.5?1:-1)));
+  renderTopVillages();
+  renderAllVillages();
+  renderSchematicMap();
+}
+
+/* ================= Init ================= */
+fillSelects();
+renderTopVillages();
+renderAllVillages();
+renderSchematicMap();
+renderReportsTable();
+renderWaterTable();
+renderAlertLog();
+renderDiseaseLibrary();
+recalcRisk();
+makeCharts();
+setInterval(tick, 6000);
+</script>
+</body>
+</html>
